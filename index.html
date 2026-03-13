@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>LoopLayer Studio v3</title>
+<style>
+:root{
+  --bg:#05070d; --bg2:#0d1324; --panel:rgba(14,18,30,.94); --panel2:rgba(24,31,52,.95);
+  --line:rgba(255,255,255,.08); --text:#eef4ff; --muted:#9aa8c7; --shadow:0 20px 44px rgba(0,0,0,.42);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(circle at top right, rgba(70,94,171,.35), transparent 25%),
+    radial-gradient(circle at top left, rgba(49,193,255,.10), transparent 22%),
+    linear-gradient(180deg, #0a0f1c 0%, var(--bg) 100%);
+}
+.app{max-width:1020px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 28px)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);backdrop-filter:blur(14px)}
+.hero,.transport,.mixer,.tracksWrap,.tips{padding:14px;margin-bottom:12px}
+.hero{
+  background:
+    radial-gradient(circle at 85% 0%, rgba(79,172,254,.18), transparent 24%),
+    radial-gradient(circle at 0% 60%, rgba(67,233,123,.10), transparent 22%),
+    var(--panel);
+}
+.heroTop{display:flex;justify-content:space-between;gap:12px;align-items:center}
+h1{margin:0;font-size:1.6rem;letter-spacing:-.03em}
+.sub{margin:6px 0 0;color:var(--muted);line-height:1.35}
+.pill{padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-weight:800}
+.heroGrid,.transportGrid,.mixGrid{display:grid;gap:12px}
+.heroGrid{grid-template-columns:1fr;margin-top:14px}
+.timeline{position:relative;height:110px;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01))}
+.grid{position:absolute;inset:0;display:grid}
+.grid div{border-right:1px solid rgba(255,255,255,.06)}
+.wave{position:absolute;left:0;right:0;top:10px;bottom:24px;display:flex;align-items:flex-end;gap:2px;padding:0 8px}
+.wave span{flex:1;border-radius:999px 999px 2px 2px;background:linear-gradient(180deg, rgba(127,217,255,.55), rgba(139,255,180,.22))}
+.playhead{position:absolute;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#fff,#7fd9ff);left:0;transform:translateX(-2px);box-shadow:0 0 16px rgba(127,217,255,.95);z-index:8}
+.labels{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;color:rgba(255,255,255,.56);font-size:.78rem}
+.scrub{position:absolute;inset:0;z-index:9}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.box{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:18px;padding:12px}
+.box label{display:block;color:var(--muted);font-weight:700;font-size:.85rem;margin-bottom:8px}
+select,input[type=range]{width:100%}
+select{
+  background:#0a1020;color:var(--text);border:1px solid rgba(255,255,255,.14);
+  border-radius:12px;padding:10px 12px;font-size:1rem
+}
+.btnRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+button{
+  appearance:none;border:none;border-radius:18px;min-height:58px;padding:12px 10px;
+  font-weight:800;font-size:1rem;color:#fff;cursor:pointer;box-shadow:var(--shadow)
+}
+.primary{background:linear-gradient(135deg,#22c55e,#16a34a)}
+.secondary{background:linear-gradient(135deg,#38bdf8,#0284c7)}
+.dark{background:linear-gradient(135deg,#334155,#1e293b)}
+.warn{background:linear-gradient(135deg,#f59e0b,#d97706)}
+.danger{background:linear-gradient(135deg,#ff6b6b,#ef4444)}
+.purple{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
+.dim{opacity:.56}
+.status{padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid var(--line);color:var(--muted);line-height:1.35}
+.mixGrid{grid-template-columns:1fr;gap:10px}
+.meter{height:44px;border-radius:16px;border:1px solid var(--line);overflow:hidden;background:rgba(255,255,255,.03);display:flex;align-items:flex-end;padding:6px;gap:3px}
+.meter span{flex:1;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#8bffb4,#77e0ff);opacity:.15;min-height:10%}
+.small{font-size:.82rem;color:var(--muted)}
+.tracks{display:grid;gap:10px}
+.track{padding:12px;border-radius:22px;background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015));border:1px solid var(--line)}
+.trackTop{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}
+.nameWrap{display:flex;gap:10px;align-items:center;min-width:0}
+.dot{width:18px;height:18px;border-radius:999px;flex:0 0 auto}
+.name{min-width:0}
+.name strong{display:block;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name span{display:block;font-size:.86rem;color:var(--muted)}
+.badge{font-size:.76rem;padding:5px 8px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.trackBtns{display:grid;grid-template-columns:1.15fr .9fr .9fr .95fr .95fr;gap:8px;margin-bottom:10px}
+.lane{position:relative;height:78px;border-radius:18px;border:1px solid var(--line);overflow:hidden;background:linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,.01));margin-bottom:10px}
+.clipGrid{position:absolute;inset:0;display:grid}
+.clipGrid div{border-right:1px solid rgba(255,255,255,.05)}
+.clip{
+  position:absolute;left:6px;right:6px;top:10px;bottom:10px;border-radius:14px;overflow:hidden;
+  display:flex;align-items:flex-end;padding:7px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)
+}
+.clipBars{position:absolute;inset:8px;display:flex;align-items:center;gap:2px}
+.clipBars span{flex:1;border-radius:999px;background:rgba(255,255,255,.36)}
+.clipLabel{position:relative;z-index:2;font-size:.8rem;font-weight:800;background:rgba(0,0,0,.30);padding:4px 8px;border-radius:999px}
+.miniHead{position:absolute;top:0;bottom:0;width:3px;background:#fff;transform:translateX(-1.5px);box-shadow:0 0 12px rgba(255,255,255,.7);z-index:7}
+.mixRow{display:grid;grid-template-columns:76px 1fr 54px;gap:10px;align-items:center}
+.mixRow label{font-weight:700;color:var(--muted)}
+.tips h3{margin:0 0 8px;font-size:1rem}
+.tips p{margin:0;color:var(--muted);line-height:1.45}
+@media (max-width:760px){
+  .trackBtns{grid-template-columns:1fr 1fr;gap:8px}
+}
+@media (min-width:760px){
+  .heroGrid{grid-template-columns:1.25fr .9fr}
+  .transportGrid{grid-template-columns:1.3fr .9fr}
+  .mixGrid{grid-template-columns:1fr 1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="card hero">
+    <div class="heroTop">
+      <div>
+        <h1>LoopLayer Studio v3</h1>
+        <p class="sub">GarageBand-style dark looper with overdub recording, beat snapping, solo, undo last take, and WAV export.</p>
+      </div>
+      <div class="pill" id="tempoDisplay">90 BPM</div>
+    </div>
+    <div class="heroGrid">
+      <div class="timeline" id="timeline">
+        <div class="grid" id="timelineGrid"></div>
+        <div class="wave" id="masterWave"></div>
+        <div class="playhead" id="playhead"></div>
+        <div class="scrub" id="scrub"></div>
+        <div class="labels"><span>start</span><span id="loopLabel">8 sec loop</span><span id="snapLabel">Snap: 1/4 beat</span></div>
+      </div>
+      <div class="controls">
+        <div class="box">
+          <label for="loopLength">Loop length</label>
+          <select id="loopLength"><option value="4">4 sec</option><option value="8" selected>8 sec</option><option value="12">12 sec</option><option value="16">16 sec</option></select>
+        </div>
+        <div class="box">
+          <label for="countIn">Count-in</label>
+          <select id="countIn"><option value="0">Off</option><option value="1">1 sec</option><option value="2" selected>2 sec</option><option value="3">3 sec</option></select>
+        </div>
+        <div class="box">
+          <label for="tempo">Tempo</label>
+          <input id="tempo" type="range" min="60" max="160" step="1" value="90">
+          <div class="small" id="tempoText">90 BPM metronome / grid</div>
+        </div>
+        <div class="box">
+          <label for="snapMode">Snap to grid</label>
+          <select id="snapMode">
+            <option value="off">Off</option>
+            <option value="beat">1 beat</option>
+            <option value="quarter" selected>1/4 beat</option>
+            <option value="eighth">1/8 beat</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card transport">
+    <div class="transportGrid">
+      <div>
+        <div class="btnRow">
+          <button class="primary" id="playBtn">▶ Play</button>
+          <button class="dark" id="pauseBtn">⏸ Pause</button>
+          <button class="warn" id="stopBtn">■ Stop</button>
+          <button class="danger" id="clearBtn">Clear All</button>
+        </div>
+        <div style="height:10px"></div>
+        <div class="btnRow">
+          <button class="dark" id="metronomeBtn">Metronome Off</button>
+          <button class="purple" id="undoBtn">Undo Last Take</button>
+          <button class="secondary" id="exportBtn">Export Mix</button>
+          <button class="dark" id="helpBtn">Studio Mode</button>
+        </div>
+      </div>
+      <div style="display:grid;gap:10px">
+        <div class="status" id="status">Ready. Record a beat, then keep layering bass, chords, lyrics, and extra sounds.</div>
+        <div class="status" id="helperStatus">Overdub mode keeps existing tracks playing while you record the next one.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card mixer">
+    <div class="mixGrid">
+      <div>
+        <div class="small" style="margin-bottom:8px">Master level</div>
+        <div class="meter" id="masterMeter"></div>
+      </div>
+      <div class="box">
+        <label for="masterVolume">Master volume</label>
+        <input id="masterVolume" type="range" min="0" max="1.2" step="0.01" value="1">
+        <div class="small" id="masterVolText">100% overall output</div>
+      </div>
+      <div class="box">
+        <label>Transport mode</label>
+        <div class="small">Quantized loop starts, per-track solo, last-take restore, and dark stage-friendly visuals.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card tracksWrap">
+    <div class="tracks" id="tracklist"></div>
+  </section>
+
+  <section class="card tips">
+    <h3>New in v3</h3>
+    <p>True overdub-style recording while the current stack plays, quantized start snapping, per-track solo, delete last take, and a darker GarageBand-inspired look for easier phone use.</p>
+  </section>
+</div>
+
+<script>
+(() => {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  const audioCtx = new AudioCtx();
+  const masterGain = audioCtx.createGain();
+  masterGain.connect(audioCtx.destination);
+  masterGain.gain.value = 1;
+
+  let mediaStream = null, mediaRecorder = null, chunks = [];
+  let loopLengthSec = 8, countInSec = 2, bpm = 90, metronomeOn = false;
+  let isPlaying = false, playStartTime = 0, pausedOffset = 0, recordingTrackIndex = null;
+  let animationFrame = null, meterFrame = null, stopRecordingTimeout = null, countdownInterval = null, startAfterCountdownTimeout = null;
+  let snapMode = 'quarter';
+  let lastTake = null;
+  let studioMode = true;
+
+  const colors = [
+    ['#4facfe','#00f2fe'], ['#f093fb','#f5576c'], ['#43e97b','#38f9d7'],
+    ['#fa709a','#fee140'], ['#30cfd0','#330867']
+  ];
+
+  const tracks = Array.from({length:5}, (_,i) => ({
+    id:i+1,
+    name:['Beat','Bass','Chord','Lyrics','Extra'][i],
+    buffer:null,
+    previousBuffer:null,
+    gainNode:audioCtx.createGain(),
+    volume:1,
+    muted:false,
+    solo:false,
+    recording:false,
+    currentSources:[],
+    analysis:randomBars(40),
+    gradient:colors[i]
+  }));
+  tracks.forEach(t => t.gainNode.gain.value = 1);
+
+  const $ = id => document.getElementById(id);
+  const els = {
+    tempoDisplay:$('tempoDisplay'), tempoText:$('tempoText'), loopLabel:$('loopLabel'), snapLabel:$('snapLabel'),
+    playhead:$('playhead'), timelineGrid:$('timelineGrid'), masterWave:$('masterWave'),
+    loopLength:$('loopLength'), countIn:$('countIn'), tempo:$('tempo'), snapMode:$('snapMode'),
+    metronomeBtn:$('metronomeBtn'), playBtn:$('playBtn'), pauseBtn:$('pauseBtn'), stopBtn:$('stopBtn'),
+    clearBtn:$('clearBtn'), undoBtn:$('undoBtn'), exportBtn:$('exportBtn'), helpBtn:$('helpBtn'),
+    masterVolume:$('masterVolume'), masterVolText:$('masterVolText'), masterMeter:$('masterMeter'),
+    scrub:$('scrub'), status:$('status'), helperStatus:$('helperStatus'), tracklist:$('tracklist')
+  };
+
+  function setStatus(msg){ els.status.textContent = msg; }
+  function randomBars(n){ return Array.from({length:n}, (_,i)=>Math.min(1,.25+Math.abs(Math.sin(i*.7+Math.random()*.6))*.65)); }
+
+  function createMeterBars(){
+    els.masterMeter.innerHTML = '';
+    for(let i=0;i<18;i++){
+      const s = document.createElement('span');
+      s.style.height = `${10 + (i%5)*8}%`;
+      els.masterMeter.appendChild(s);
+    }
+  }
+  function setMeter(level){
+    [...els.masterMeter.children].forEach((b,i,arr)=>{
+      const active = i < Math.round(level*arr.length);
+      b.style.opacity = active ? '0.95' : '0.15';
+      b.style.height = `${12 + ((i+1)/arr.length) * 74 * (active ? (.65 + level*.35) : .35)}%`;
+    });
+  }
+  function buildMasterWave(){
+    els.masterWave.innerHTML = '';
+    randomBars(92).forEach(v => {
+      const s = document.createElement('span');
+      s.style.height = `${18 + v*58}%`;
+      els.masterWave.appendChild(s);
+    });
+  }
+  function drawGrid(target){
+    const count = Math.max(8, loopLengthSec * 2);
+    target.innerHTML = '';
+    target.style.gridTemplateColumns = `repeat(${count},1fr)`;
+    for(let i=0;i<count;i++) target.appendChild(document.createElement('div'));
+  }
+  function effectiveActiveTracks(){
+    const soloed = tracks.some(t => t.solo && t.buffer);
+    return tracks.filter(t => t.buffer && !t.muted && (!soloed || t.solo));
+  }
+  function updateGains(){
+    const soloed = tracks.some(t => t.solo && t.buffer);
+    tracks.forEach(t => {
+      const active = !t.muted && (!soloed || t.solo);
+      t.gainNode.gain.value = active ? t.volume : 0;
+    });
+  }
+  function updateTempoUI(){
+    els.tempoDisplay.textContent = `${bpm} BPM`;
+    els.tempoText.textContent = `${bpm} BPM metronome / grid`;
+    const snapText = snapMode === 'off' ? 'Snap: Off' : snapMode === 'beat' ? 'Snap: 1 beat' : snapMode === 'quarter' ? 'Snap: 1/4 beat' : 'Snap: 1/8 beat';
+    els.snapLabel.textContent = snapText;
+  }
+  function snapIntervalSec(){
+    const beat = 60 / bpm;
+    if(snapMode === 'off') return 0;
+    if(snapMode === 'beat') return beat;
+    if(snapMode === 'quarter') return beat / 4;
+    return beat / 8;
+  }
+  function getQuantizedOffset(rawOffset){
+    const interval = snapIntervalSec();
+    if(!interval) return rawOffset;
+    return Math.round(rawOffset / interval) * interval;
+  }
+
+  function renderTracks(){
+    els.tracklist.innerHTML = '';
+    tracks.forEach((track,index) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'track';
+      wrap.innerHTML = `
+        <div class="trackTop">
+          <div class="nameWrap">
+            <div class="dot" style="background:linear-gradient(135deg, ${track.gradient[0]}, ${track.gradient[1]})"></div>
+            <div class="name">
+              <strong contenteditable="true" data-name="${index}">${track.name}</strong>
+              <span>${track.buffer ? 'Loop ready' : 'Empty track'} ${track.muted ? '• muted' : ''} ${track.solo ? '• solo' : ''}</span>
+            </div>
+          </div>
+          <div class="badge">${track.recording ? 'Recording' : (track.buffer ? 'Loaded' : 'Waiting')}</div>
+        </div>
+
+        <div class="trackBtns">
+          <button class="danger" data-action="record" data-index="${index}">${track.recording ? '● Recording…' : '● Record'}</button>
+          <button class="${track.muted ? 'dark dim' : 'secondary'}" data-action="mute" data-index="${index}">${track.muted ? 'Muted' : 'Mute'}</button>
+          <button class="${track.solo ? 'purple' : 'dark'}" data-action="solo" data-index="${index}">${track.solo ? 'Solo On' : 'Solo'}</button>
+          <button class="dark" data-action="clearTrack" data-index="${index}">Clear</button>
+          <button class="dark" data-action="restoreTrack" data-index="${index}">${track.previousBuffer ? 'Restore' : 'No Undo'}</button>
+        </div>
+
+        <div class="lane">
+          <div class="clipGrid" id="clipgrid-${index}"></div>
+          <div class="miniHead" id="mini-${index}" style="left:0"></div>
+          ${track.buffer ? `<div class="clip" style="background:linear-gradient(135deg, ${track.gradient[0]}, ${track.gradient[1]})">
+              <div class="clipBars">${track.analysis.map(v=>`<span style="height:${18 + v*64}%"></span>`).join('')}</div>
+              <div class="clipLabel">${track.name}</div>
+            </div>` : ''}
+        </div>
+
+        <div class="mixRow">
+          <label>Level</label>
+          <input type="range" min="0" max="1.2" step="0.01" value="${track.volume}" data-action="volume" data-index="${index}">
+          <div>${Math.round(track.volume*100)}%</div>
+        </div>
+      `;
+      els.tracklist.appendChild(wrap);
+    });
+
+    tracks.forEach((_,i)=>drawGrid(document.getElementById(`clipgrid-${i}`)));
+
+    els.tracklist.querySelectorAll('[data-name]').forEach(el=>{
+      el.addEventListener('input', e => {
+        const i = Number(e.target.dataset.name);
+        tracks[i].name = e.target.textContent.trim() || `Track ${i+1}`;
+      });
+    });
+    els.tracklist.querySelectorAll('button[data-action]').forEach(btn=>{
+      btn.addEventListener('click', async e => {
+        const i = Number(e.currentTarget.dataset.index);
+        const action = e.currentTarget.dataset.action;
+        if(action === 'record') await handleRecord(i);
+        if(action === 'mute') toggleMute(i);
+        if(action === 'solo') toggleSolo(i);
+        if(action === 'clearTrack') clearTrack(i);
+        if(action === 'restoreTrack') restoreTrack(i);
+      });
+    });
+    els.tracklist.querySelectorAll('input[data-action="volume"]').forEach(inp=>{
+      inp.addEventListener('input', e => {
+        const i = Number(e.target.dataset.index), v = Number(e.target.value);
+        tracks[i].volume = v;
+        updateGains();
+        renderTracks();
+      });
+    });
+  }
+
+  async function ensureMic(){
+    if(mediaStream) return mediaStream;
+    mediaStream = await navigator.mediaDevices.getUserMedia({audio:true});
+    return mediaStream;
+  }
+  function cancelRecordingFlow(){
+    if(stopRecordingTimeout) clearTimeout(stopRecordingTimeout);
+    if(startAfterCountdownTimeout) clearTimeout(startAfterCountdownTimeout);
+    if(countdownInterval) clearInterval(countdownInterval);
+    if(mediaRecorder && mediaRecorder.state === 'recording'){ try{ mediaRecorder.stop(); } catch(e){} }
+    if(recordingTrackIndex !== null){
+      tracks[recordingTrackIndex].recording = false;
+      recordingTrackIndex = null;
+      renderTracks();
+    }
+  }
+  function stopAllSources(){
+    tracks.forEach(t => {
+      t.currentSources.forEach(s => { try { s.stop(); } catch(e){} });
+      t.currentSources = [];
+    });
+  }
+  function scheduleTrack(track, offset){
+    if(!track.buffer) return;
+    const soloed = tracks.some(t => t.solo && t.buffer);
+    if(track.muted || (soloed && !track.solo)) return;
+    track.currentSources = [];
+    const now = audioCtx.currentTime + .03;
+    const firstDelay = ((loopLengthSec - (offset % loopLengthSec)) % loopLengthSec);
+    for(let i=0;i<8;i++){
+      const src = audioCtx.createBufferSource();
+      src.buffer = track.buffer;
+      src.connect(track.gainNode).connect(masterGain);
+      src.start(now + firstDelay + i*loopLengthSec);
+      track.currentSources.push(src);
+    }
+  }
+  function animatePlayhead(){
+    if(!isPlaying) return;
+    const elapsed = (audioCtx.currentTime - playStartTime) % loopLengthSec;
+    const pct = elapsed / loopLengthSec * 100;
+    els.playhead.style.left = pct + '%';
+    tracks.forEach((_,i)=>{
+      const mini = document.getElementById(`mini-${i}`);
+      if(mini) mini.style.left = pct + '%';
+    });
+    animationFrame = requestAnimationFrame(animatePlayhead);
+  }
+  function runMeters(){
+    if(meterFrame) cancelAnimationFrame(meterFrame);
+    const tick = () => {
+      let total = 0;
+      effectiveActiveTracks().forEach(t => total += isPlaying ? (0.2 + Math.random()*0.7*t.volume) : 0);
+      setMeter(Math.min(1, total/2.8));
+      if(isPlaying) meterFrame = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+  function restartPlaybackAt(offset){
+    if(!isPlaying) return;
+    stopAllSources();
+    playStartTime = audioCtx.currentTime - offset;
+    pausedOffset = offset;
+    updateGains();
+    tracks.forEach(t => scheduleTrack(t, offset));
+  }
+  function startPlayback(offset=0){
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    if(!tracks.some(t => t.buffer)){ setStatus('Nothing to play yet. Record a track first.'); return; }
+    stopAllSources();
+    playStartTime = audioCtx.currentTime - offset;
+    pausedOffset = offset;
+    updateGains();
+    tracks.forEach(t => scheduleTrack(t, offset));
+    isPlaying = true;
+    animatePlayhead();
+    runMeters();
+    setStatus('Playing all active tracks in sync.');
+  }
+  function pausePlayback(){
+    if(!isPlaying) return;
+    pausedOffset = (audioCtx.currentTime - playStartTime) % loopLengthSec;
+    isPlaying = false;
+    stopAllSources();
+    if(animationFrame) cancelAnimationFrame(animationFrame);
+    setStatus(`Paused at ${pausedOffset.toFixed(2)}s`);
+  }
+  function stopPlayback(){
+    isPlaying = false;
+    pausedOffset = 0;
+    stopAllSources();
+    if(animationFrame) cancelAnimationFrame(animationFrame);
+    els.playhead.style.left = '0px';
+    tracks.forEach((_,i)=>{ const mini = document.getElementById(`mini-${i}`); if(mini) mini.style.left = '0px'; });
+    setMeter(0);
+    setStatus(recordingTrackIndex !== null ? 'Recording in progress…' : 'Stopped.');
+  }
+
+  function toggleMute(index){
+    tracks[index].muted = !tracks[index].muted;
+    updateGains();
+    if(isPlaying) restartPlaybackAt((audioCtx.currentTime - playStartTime) % loopLengthSec);
+    renderTracks();
+  }
+  function toggleSolo(index){
+    tracks[index].solo = !tracks[index].solo;
+    updateGains();
+    if(isPlaying) restartPlaybackAt((audioCtx.currentTime - playStartTime) % loopLengthSec);
+    renderTracks();
+    setStatus(`${tracks[index].name} ${tracks[index].solo ? 'soloed' : 'unsoloed'}.`);
+  }
+  function clearTrack(index){
+    if(recordingTrackIndex === index) cancelRecordingFlow();
+    if(tracks[index].buffer) tracks[index].previousBuffer = tracks[index].buffer;
+    tracks[index].buffer = null;
+    tracks[index].analysis = randomBars(40);
+    lastTake = { track:index, buffer:null };
+    renderTracks();
+    if(!tracks.some(t => t.buffer)) stopPlayback();
+    else if(isPlaying) restartPlaybackAt((audioCtx.currentTime - playStartTime) % loopLengthSec);
+    setStatus(`${tracks[index].name} cleared.`);
+  }
+  function restoreTrack(index){
+    if(!tracks[index].previousBuffer){ setStatus(`No previous take to restore for ${tracks[index].name}.`); return; }
+    tracks[index].buffer = tracks[index].previousBuffer;
+    tracks[index].analysis = analyzeBuffer(tracks[index].buffer);
+    renderTracks();
+    if(isPlaying) restartPlaybackAt((audioCtx.currentTime - playStartTime) % loopLengthSec);
+    setStatus(`${tracks[index].name} restored.`);
+  }
+  function clearAll(){
+    cancelRecordingFlow();
+    stopPlayback();
+    tracks.forEach(t => {
+      t.previousBuffer = t.buffer;
+      t.buffer = null;
+      t.muted = false;
+      t.solo = false;
+      t.volume = 1;
+      t.analysis = randomBars(40);
+      t.gainNode.gain.value = 1;
+    });
+    masterGain.gain.value = 1;
+    els.masterVolume.value = 1;
+    els.masterVolText.textContent = '100% overall output';
+    renderTracks();
+    setStatus('All tracks cleared.');
+  }
+
+  function fitBufferToLoop(buffer, targetSeconds){
+    const sampleRate = buffer.sampleRate, channels = buffer.numberOfChannels, targetLength = Math.floor(sampleRate * targetSeconds);
+    const out = audioCtx.createBuffer(channels, targetLength, sampleRate);
+    for(let ch=0; ch<channels; ch++){
+      const src = buffer.getChannelData(ch), dst = out.getChannelData(ch);
+      if(src.length >= targetLength) dst.set(src.subarray(0, targetLength));
+      else { dst.set(src); for(let i=src.length;i<targetLength;i++) dst[i] = 0; }
+      const fade = Math.min(400, Math.floor(targetLength / 20));
+      for(let i=0;i<fade;i++){ dst[i] *= i/fade; dst[targetLength-1-i] *= i/fade; }
+    }
+    return out;
+  }
+  function analyzeBuffer(buffer){
+    const data = buffer.getChannelData(0), bucketCount = 40, size = Math.floor(data.length / bucketCount) || 1, out = [];
+    for(let i=0;i<bucketCount;i++){
+      let sum = 0, n = 0, start = i*size, end = Math.min(data.length, start + size);
+      for(let j=start;j<end;j+=8){ sum += Math.abs(data[j]); n++; }
+      out.push(Math.min(1, (sum / Math.max(1,n)) * 4));
+    }
+    return out;
+  }
+
+  function scheduleMetronomeClicks(startTime, durationSec){
+    if(!metronomeOn) return;
+    const beatDur = 60 / bpm;
+    const beatCount = Math.floor(durationSec / beatDur);
+    for(let i=0;i<=beatCount;i++){
+      const t = startTime + i*beatDur;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = i % 4 === 0 ? 'square' : 'triangle';
+      osc.frequency.value = i % 4 === 0 ? 1400 : 900;
+      gain.gain.setValueAtTime(.0001, t);
+      gain.gain.exponentialRampToValueAtTime(.09, t + .002);
+      gain.gain.exponentialRampToValueAtTime(.0001, t + .07);
+      osc.connect(gain).connect(masterGain);
+      osc.start(t);
+      osc.stop(t + .08);
+    }
+  }
+
+  async function handleRecord(index){
+    if(recordingTrackIndex !== null){ setStatus('A track is already recording.'); return; }
+    try{
+      await ensureMic();
+      if(audioCtx.state === 'suspended') await audioCtx.resume();
+
+      loopLengthSec = Number(els.loopLength.value);
+      countInSec = Number(els.countIn.value);
+      const baseIsPlaying = isPlaying;
+      const liveOffset = baseIsPlaying ? ((audioCtx.currentTime - playStartTime) % loopLengthSec) : 0;
+      const quantizedOffset = getQuantizedOffset(liveOffset) % loopLengthSec;
+
+      recordingTrackIndex = index;
+      tracks[index].recording = true;
+      renderTracks();
+
+      if(!baseIsPlaying && tracks.some(t => t.buffer)){
+        startPlayback(quantizedOffset);
+      }
+
+      let remaining = countInSec;
+      if(remaining > 0){
+        setStatus(`Get ready… ${tracks[index].name} starts in ${remaining}s`);
+        countdownInterval = setInterval(() => {
+          remaining -= 1;
+          if(remaining > 0) setStatus(`Get ready… ${tracks[index].name} starts in ${remaining}s`);
+        }, 1000);
+      }
+
+      startAfterCountdownTimeout = setTimeout(() => {
+        if(countdownInterval) clearInterval(countdownInterval);
+
+        if(!isPlaying && tracks.some(t => t.buffer)) startPlayback(quantizedOffset);
+        if(metronomeOn) scheduleMetronomeClicks(audioCtx.currentTime + .01, loopLengthSec + 1);
+
+        chunks = [];
+        mediaRecorder = new MediaRecorder(mediaStream, {
+          mimeType: MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : undefined
+        });
+        mediaRecorder.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          const blob = new Blob(chunks, { type: chunks[0]?.type || 'audio/webm' });
+          const arr = await blob.arrayBuffer();
+          const decoded = await audioCtx.decodeAudioData(arr.slice(0));
+          const fitted = fitBufferToLoop(decoded, loopLengthSec);
+
+          tracks[index].previousBuffer = tracks[index].buffer;
+          lastTake = { track:index, buffer:tracks[index].previousBuffer };
+          tracks[index].buffer = fitted;
+          tracks[index].analysis = analyzeBuffer(fitted);
+          tracks[index].recording = false;
+          recordingTrackIndex = null;
+          renderTracks();
+
+          const currentOffset = isPlaying ? ((audioCtx.currentTime - playStartTime) % loopLengthSec) : 0;
+          if(isPlaying) restartPlaybackAt(currentOffset);
+          else startPlayback(0);
+          setStatus(`${tracks[index].name} recorded and layered into the loop.`);
+        };
+        mediaRecorder.start();
+        els.helperStatus.textContent = `Recording ${tracks[index].name} in overdub mode${snapMode === 'off' ? '' : ` with ${els.snapLabel.textContent.toLowerCase()}`}.`;
+        setStatus(`Recording ${tracks[index].name} for ${loopLengthSec} seconds...`);
+        stopRecordingTimeout = setTimeout(() => {
+          if(mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+        }, loopLengthSec * 1000);
+      }, countInSec * 1000);
+    } catch(err){
+      recordingTrackIndex = null;
+      tracks[index].recording = false;
+      renderTracks();
+      setStatus(`Microphone access failed: ${err.message}`);
+    }
+  }
+
+  function undoLastTake(){
+    if(!lastTake){ setStatus('No last take to undo yet.'); return; }
+    const t = tracks[lastTake.track];
+    if(lastTake.buffer){
+      t.buffer = lastTake.buffer;
+      t.analysis = analyzeBuffer(t.buffer);
+      setStatus(`Restored previous take on ${t.name}.`);
+    } else {
+      t.buffer = null;
+      t.analysis = randomBars(40);
+      setStatus(`Removed most recent take on ${t.name}.`);
+    }
+    renderTracks();
+    if(isPlaying) restartPlaybackAt((audioCtx.currentTime - playStartTime) % loopLengthSec);
+    lastTake = null;
+  }
+
+  function writeString(view, offset, str){ for(let i=0;i<str.length;i++) view.setUint8(offset+i, str.charCodeAt(i)); }
+  function audioBufferToWav(buffer){
+    const numChannels = buffer.numberOfChannels, sampleRate = buffer.sampleRate, bitDepth = 16, samples = buffer.length;
+    const blockAlign = numChannels * bitDepth / 8, byteRate = sampleRate * blockAlign, dataSize = samples * blockAlign;
+    const out = new ArrayBuffer(44 + dataSize), view = new DataView(out);
+    writeString(view, 0, 'RIFF'); view.setUint32(4, 36 + dataSize, true); writeString(view, 8, 'WAVE');
+    writeString(view, 12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, numChannels, true);
+    view.setUint32(24, sampleRate, true); view.setUint32(28, byteRate, true); view.setUint16(32, blockAlign, true); view.setUint16(34, bitDepth, true);
+    writeString(view, 36, 'data'); view.setUint32(40, dataSize, true);
+    let offset = 44;
+    const channels = [];
+    for(let i=0;i<numChannels;i++) channels.push(buffer.getChannelData(i));
+    for(let i=0;i<samples;i++){
+      for(let ch=0; ch<numChannels; ch++){
+        let sample = Math.max(-1, Math.min(1, channels[ch][i]));
+        sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+        view.setInt16(offset, sample, true); offset += 2;
+      }
+    }
+    return out;
+  }
+  function exportMix(){
+    const active = effectiveActiveTracks();
+    if(!active.length){ setStatus('Nothing to export yet.'); return; }
+    const sampleRate = active[0].buffer.sampleRate, length = Math.floor(loopLengthSec * sampleRate);
+    const offline = new OfflineAudioContext(2, length, sampleRate);
+    const outGain = offline.createGain(); outGain.gain.value = masterGain.gain.value; outGain.connect(offline.destination);
+    active.forEach(t => {
+      const src = offline.createBufferSource(), g = offline.createGain();
+      src.buffer = t.buffer; g.gain.value = t.volume; src.connect(g).connect(outGain); src.start(0);
+    });
+    offline.startRendering().then(buffer => {
+      const blob = new Blob([audioBufferToWav(buffer)], {type:'audio/wav'});
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'looplayer-studio-v3-mix.wav'; a.click();
+      setStatus('Exported current loop mix as a WAV file.');
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }).catch(err => setStatus('Export failed: ' + err.message));
+  }
+
+  function bindScrub(){
+    let dragging = false;
+    const move = clientX => {
+      const rect = els.scrub.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      els.playhead.style.left = `${pct*100}%`;
+      tracks.forEach((_,i)=>{ const mini = document.getElementById(`mini-${i}`); if(mini) mini.style.left = `${pct*100}%`; });
+    };
+    const start = e => { dragging = true; move(e.touches ? e.touches[0].clientX : e.clientX); };
+    const drag = e => { if(dragging) move(e.touches ? e.touches[0].clientX : e.clientX); };
+    const end = () => { dragging = false; };
+    els.scrub.addEventListener('mousedown', start);
+    window.addEventListener('mousemove', drag);
+    window.addEventListener('mouseup', end);
+    els.scrub.addEventListener('touchstart', start, {passive:true});
+    window.addEventListener('touchmove', drag, {passive:true});
+    window.addEventListener('touchend', end);
+  }
+
+  els.loopLength.addEventListener('change', () => {
+    loopLengthSec = Number(els.loopLength.value);
+    drawGrid(els.timelineGrid);
+    els.loopLabel.textContent = `${loopLengthSec} sec loop`;
+    renderTracks();
+    setStatus(`Loop length set to ${loopLengthSec} seconds for new recordings.`);
+  });
+  els.countIn.addEventListener('change', () => {
+    countInSec = Number(els.countIn.value);
+    setStatus(`Count-in set to ${countInSec} second${countInSec === 1 ? '' : 's'}.`);
+  });
+  els.tempo.addEventListener('input', () => { bpm = Number(els.tempo.value); updateTempoUI(); });
+  els.snapMode.addEventListener('change', () => { snapMode = els.snapMode.value; updateTempoUI(); setStatus(`Snap mode changed to ${els.snapLabel.textContent.replace('Snap: ','')}.`); });
+  els.metronomeBtn.addEventListener('click', () => {
+    metronomeOn = !metronomeOn;
+    els.metronomeBtn.textContent = metronomeOn ? 'Metronome On' : 'Metronome Off';
+    setStatus(`Metronome ${metronomeOn ? 'enabled' : 'disabled'}.`);
+  });
+  els.playBtn.addEventListener('click', async () => {
+    if(audioCtx.state === 'suspended') await audioCtx.resume();
+    if(!isPlaying){
+      const snapped = getQuantizedOffset(pausedOffset || 0) % loopLengthSec;
+      startPlayback(snapped);
+      if(metronomeOn) scheduleMetronomeClicks(audioCtx.currentTime + .03, loopLengthSec);
+    }
+  });
+  els.pauseBtn.addEventListener('click', pausePlayback);
+  els.stopBtn.addEventListener('click', () => { cancelRecordingFlow(); stopPlayback(); });
+  els.clearBtn.addEventListener('click', clearAll);
+  els.undoBtn.addEventListener('click', undoLastTake);
+  els.exportBtn.addEventListener('click', exportMix);
+  els.helpBtn.addEventListener('click', () => {
+    studioMode = !studioMode;
+    els.helpBtn.textContent = studioMode ? 'Studio Mode' : 'Guide Mode';
+    els.helperStatus.textContent = studioMode
+      ? 'Overdub mode keeps existing tracks playing while you record the next one.'
+      : 'Tip: start with Beat, then Bass, then Chord, then Lyrics, then Extra.';
+  });
+  els.masterVolume.addEventListener('input', () => {
+    const v = Number(els.masterVolume.value);
+    masterGain.gain.value = v;
+    els.masterVolText.textContent = `${Math.round(v*100)}% overall output`;
+  });
+
+  createMeterBars();
+  buildMasterWave();
+  drawGrid(els.timelineGrid);
+  els.loopLabel.textContent = `${loopLengthSec} sec loop`;
+  updateTempoUI();
+  renderTracks();
+  bindScrub();
+})();
+</script>
+</body>
+</html>
